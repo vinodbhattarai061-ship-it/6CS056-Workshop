@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Models\Course;
 use App\Models\Student;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -11,8 +11,18 @@ class Workshop2Test extends TestCase
 {
     use RefreshDatabase;
 
+    private function actingAsUser(): User
+    {
+        $user = User::factory()->create(['role' => 'user']);
+        $this->actingAs($user);
+
+        return $user;
+    }
+
     public function test_student_and_course_pages_render_shared_navbar_and_footer(): void
     {
+        $this->actingAsUser();
+
         $studentList = $this->get(route('students.index'));
         $studentList->assertOk()
             ->assertSee('Training Institute')
@@ -31,6 +41,8 @@ class Workshop2Test extends TestCase
 
     public function test_create_and_edit_pages_render_forms_with_components(): void
     {
+        $user = $this->actingAsUser();
+
         $student = Student::create([
             'name'          => 'Ajendra Rai',
             'email'         => 'ajendra@example.com',
@@ -49,7 +61,7 @@ class Workshop2Test extends TestCase
             ->assertSee('Edit Student')
             ->assertSee('value="2000-01-15"', false);
 
-        $course = Course::create([
+        $course = $user->courses()->create([
             'name'        => 'Full-Stack Web Development',
             'description' => 'Laravel & Blade',
             'duration'    => 12,
@@ -71,6 +83,8 @@ class Workshop2Test extends TestCase
 
     public function test_duplicate_student_email_is_rejected_on_store_and_other_student_update(): void
     {
+        $this->actingAsUser();
+
         $first = Student::create([
             'name'  => 'First Student',
             'email' => 'shared@example.com',
@@ -106,12 +120,16 @@ class Workshop2Test extends TestCase
 
     public function test_missing_student_or_course_returns_404_via_route_model_binding(): void
     {
+        $this->actingAsUser();
+
         $this->get('/students/9999')->assertNotFound();
         $this->get('/courses/9999')->assertNotFound();
     }
 
     public function test_student_model_casts_date_of_birth_and_computes_age(): void
     {
+        $this->actingAsUser();
+
         $student = Student::create([
             'name'          => 'Age Test',
             'email'         => 'age@example.com',
@@ -129,7 +147,9 @@ class Workshop2Test extends TestCase
 
     public function test_course_can_be_marked_inactive_with_checkbox_zero_value(): void
     {
-        $course = Course::create([
+        $user = $this->actingAsUser();
+
+        $course = $user->courses()->create([
             'name'        => 'DevOps',
             'description' => 'CI/CD',
             'duration'    => 8,

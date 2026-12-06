@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Models\Course;
 use App\Models\Student;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -11,8 +11,18 @@ class StudentCourseCrudTest extends TestCase
 {
     use RefreshDatabase;
 
+    private function actingAsUser(): User
+    {
+        $user = User::factory()->create(['role' => 'user']);
+        $this->actingAs($user);
+
+        return $user;
+    }
+
     public function test_can_view_student_list(): void
     {
+        $this->actingAsUser();
+
         $response = $this->get('/students');
         $response->assertStatus(200);
         $response->assertSee('Students');
@@ -21,6 +31,8 @@ class StudentCourseCrudTest extends TestCase
 
     public function test_can_create_student(): void
     {
+        $this->actingAsUser();
+
         $response = $this->post('/students', [
             'name'          => 'John Doe',
             'email'         => 'john@example.com',
@@ -39,12 +51,16 @@ class StudentCourseCrudTest extends TestCase
 
     public function test_student_validation(): void
     {
+        $this->actingAsUser();
+
         $response = $this->post('/students', []);
         $response->assertSessionHasErrors(['name', 'email', 'phone']);
     }
 
     public function test_can_view_student_detail(): void
     {
+        $this->actingAsUser();
+
         $student = Student::create([
             'name'          => 'Jane Doe',
             'email'         => 'jane@example.com',
@@ -61,6 +77,8 @@ class StudentCourseCrudTest extends TestCase
 
     public function test_can_update_student(): void
     {
+        $this->actingAsUser();
+
         $student = Student::create([
             'name'          => 'Alice Bob',
             'email'         => 'alice@example.com',
@@ -87,6 +105,8 @@ class StudentCourseCrudTest extends TestCase
 
     public function test_can_delete_student(): void
     {
+        $this->actingAsUser();
+
         $student = Student::create([
             'name'          => 'To Delete',
             'email'         => 'delete@example.com',
@@ -102,6 +122,8 @@ class StudentCourseCrudTest extends TestCase
 
     public function test_can_view_course_list(): void
     {
+        $this->actingAsUser();
+
         $response = $this->get('/courses');
         $response->assertStatus(200);
         $response->assertSee('Courses');
@@ -110,6 +132,8 @@ class StudentCourseCrudTest extends TestCase
 
     public function test_can_create_course(): void
     {
+        $user = $this->actingAsUser();
+
         $response = $this->post('/courses', [
             'name'        => 'Web Development',
             'description' => 'Full stack web development course',
@@ -125,18 +149,23 @@ class StudentCourseCrudTest extends TestCase
             'name'       => 'Web Development',
             'difficulty' => 'Medium',
             'duration'   => 12,
+            'user_id'    => $user->id,
         ]);
     }
 
     public function test_course_validation(): void
     {
+        $this->actingAsUser();
+
         $response = $this->post('/courses', []);
         $response->assertSessionHasErrors(['name', 'duration', 'fee', 'difficulty']);
     }
 
     public function test_can_view_course_detail(): void
     {
-        $course = Course::create([
+        $user = $this->actingAsUser();
+
+        $course = $user->courses()->create([
             'name'        => 'Data Science',
             'description' => 'Learn Python and ML',
             'duration'    => 16,
@@ -153,7 +182,9 @@ class StudentCourseCrudTest extends TestCase
 
     public function test_can_update_course(): void
     {
-        $course = Course::create([
+        $user = $this->actingAsUser();
+
+        $course = $user->courses()->create([
             'name'        => 'UI/UX Design',
             'description' => 'Figma basics',
             'duration'    => 6,
@@ -181,7 +212,9 @@ class StudentCourseCrudTest extends TestCase
 
     public function test_can_delete_course(): void
     {
-        $course = Course::create([
+        $user = $this->actingAsUser();
+
+        $course = $user->courses()->create([
             'name'        => 'To Delete Course',
             'description' => 'Test',
             'duration'    => 4,
